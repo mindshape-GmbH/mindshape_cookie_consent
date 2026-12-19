@@ -431,7 +431,8 @@
      */
     getCookie: function () {
       const that = this;
-      const cookie = document.cookie.match('(^|[^;]+)\\s*' + this.cookieName + '\\s*=\\s*([^;]+)');
+      const escapedCookieName = this.cookieName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const cookie = document.cookie.match('(?:^|;)\\s*' + escapedCookieName + '\\s*=\\s*([^;]+)');
       let consent = null;
 
       try {
@@ -440,36 +441,38 @@
         return null;
       }
 
-      if (null !== consent) {
-        consent['hasOption'] = function (identifier) {
-          if (null === that.currentLanguageCode) {
-            return 0 <= this.options.indexOf(identifier);
-          } else {
-            return that.currentLanguageCode in this.languageOptions &&
-              0 <= this.languageOptions[that.currentLanguageCode].indexOf(identifier);
-          }
-        };
-
-        consent['getOptions'] = function () {
-          if (null === that.currentLanguageCode) {
-            return this.options;
-          } else if (that.currentLanguageCode in this.languageOptions) {
-            return this.languageOptions[that.currentLanguageCode];
-          }
-
-          return [];
-        };
-
-        consent['getConsent'] = function () {
-          if (null === that.currentLanguageCode) {
-            return this.consent;
-          } else if (that.currentLanguageCode in this.languageConsent) {
-            return this.languageConsent[that.currentLanguageCode];
-          }
-
-          return false;
-        };
+      if (null === consent || 'object' !== typeof consent || true === Array.isArray(consent)) {
+        return null;
       }
+
+      consent['hasOption'] = function (identifier) {
+        if (null === that.currentLanguageCode) {
+          return 0 <= this.options.indexOf(identifier);
+        } else {
+          return that.currentLanguageCode in this.languageOptions &&
+            0 <= this.languageOptions[that.currentLanguageCode].indexOf(identifier);
+        }
+      };
+
+      consent['getOptions'] = function () {
+        if (null === that.currentLanguageCode) {
+          return this.options;
+        } else if (that.currentLanguageCode in this.languageOptions) {
+          return this.languageOptions[that.currentLanguageCode];
+        }
+
+        return [];
+      };
+
+      consent['getConsent'] = function () {
+        if (null === that.currentLanguageCode) {
+          return this.consent;
+        } else if (that.currentLanguageCode in this.languageConsent) {
+          return this.languageConsent[that.currentLanguageCode];
+        }
+
+        return false;
+      };
 
       return consent;
     },
